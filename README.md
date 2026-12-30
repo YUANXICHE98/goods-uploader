@@ -1,73 +1,34 @@
-# React + TypeScript + Vite
+# 商品上架助手（goods-uploader）
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+给它一文件夹图片，拖一拖、填一填，就变成能接入任何商城的商品列表代码。
 
-Currently, two official plugins are available:
+## 功能
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- 选图片文件夹，或直接把电脑里的图拖进页面
+- 拖拽分组：哪几张图是一个商品；首图 = 封面，可排序
+- 每个商品：品名、介绍 + 多个型号（尺寸 / 颜色 / 款式，各带价格）
+- 自动缓存：图片与填写内容存本机 IndexedDB，刷新不丢；「清空重来」开新一批
+- 导出：通用 `products.js` / `products.json`（每个型号一条商品）+ 按型号重命名的图片包
+- 导入：`products.js` / `products.json` / 上架包 zip 可再导入，编辑后重新导出
 
-## React Compiler
+## 网页版
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev        # 开发预览
+npm run build      # 构建到 dist/
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## 桌面软件（Mac）
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run desktop    # 开发模式启动桌面窗口
+npm run pack:mac   # 打包：release/ 下生成 .app 与 .dmg
 ```
+
+- 桌面壳：`electron/main.cjs`，内嵌静态服务器加载 `dist/`，下载弹系统保存框（默认「下载」目录）
+- 自动化验证可设环境变量 `GOODS_UPLOADER_AUTO_DOWNLOAD=1`，下载不弹框直接存「下载」
+
+## 技术
+
+React + TypeScript + Vite + Tailwind + shadcn/ui · @dnd-kit（拖拽）· JSZip（打包）· idb（缓存）· Electron（桌面壳）

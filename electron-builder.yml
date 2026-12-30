@@ -1,0 +1,15 @@
+appId: com.goods.uploader
+productName: 商品上架助手
+directories:
+  output: release
+files:
+  - dist/**
+  - electron/**
+  - package.json
+npmRebuild: false
+mac:
+  category: public.app-category.business
+  identity: null
+  icon: build/icon.png
+  target:
+    - dmg
