@@ -10,10 +10,14 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import heic2any from "heic2any";
 import {
   buildProducts,
   downloadZip,
   generateCode,
+  isHeicFile,
+  isMediaFile,
+  isVideoName,
   triggerDownload,
   validate,
   type Group,
@@ -64,7 +68,25 @@ function Thumb({
         <div className="flex h-24 w-24 items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-100 px-1 text-center text-[10px] leading-4 text-zinc-400">
           仅路径记录
           <br />
-          无图片文件
+          无文件
+        </div>
+      ) : isVideoName(img.name) ? (
+        <div className="relative">
+          <video
+            src={img.url}
+            className="h-24 w-24 rounded-lg border border-zinc-200 object-cover"
+            muted
+            playsInline
+            preload="metadata"
+            onMouseEnter={(e) => e.currentTarget.play().catch(() => {})}
+            onMouseLeave={(e) => {
+              e.currentTarget.pause();
+              e.currentTarget.currentTime = 0;
+            }}
+          />
+          <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1 py-0.5 text-[10px] text-white">
+            视频
+          </span>
         </div>
       ) : (
         <img
@@ -152,7 +174,7 @@ function DropZone({
         e.preventDefault();
         e.stopPropagation();
         setFileOver(false);
-        const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith("image/"));
+        const files = Array.from(e.dataTransfer.files).filter(isMediaFile);
         if (files.length) onFiles(files);
       }}
     >
@@ -164,7 +186,7 @@ function DropZone({
 /* ---------- 步骤条 ---------- */
 function Steps({ current }: { current: 1 | 2 | 3 }) {
   const items = [
-    { n: 1, t: "导入图片", d: "选图片文件夹，或直接把图拖进页面" },
+    { n: 1, t: "导入图片", d: "选图片文件夹，或直接把图片 / 视频拖进页面" },
     { n: 2, t: "拖图分组 · 填信息", d: "哪几张图是一个商品；一个商品可添加多个型号" },
     { n: 3, t: "导出代码和图片", d: "每个型号一条商品，接入任何商城" },
   ] as const;
@@ -291,10 +313,30 @@ export default function App() {
     };
   }, []);
 
-  function importFiles(files: File[], target: string = POOL) {
-    const imgs = files.filter((f) => f.type.startsWith("image/"));
-    if (!imgs.length) return;
-    const added: ImgItem[] = imgs.map((f) => {
+  async function importFiles(rawFiles: File[], target: string = POOL) {
+    let files = rawFiles.filter(isMediaFile);
+    if (!files.length) return;
+    // HEIC / HEIF（iPhone 照片）自动转 JPG，预览和导出都正常
+    const heicCount = files.filter(isHeicFile).length;
+    if (heicCount) {
+      const converted: File[] = [];
+      for (const f of files) {
+        if (!isHeicFile(f)) {
+          converted.push(f);
+          continue;
+        }
+        try {
+          const out = await heic2any({ blob: f, toType: "image/jpeg", quality: 0.92 });
+          const blob = Array.isArray(out) ? out[0] : out;
+          converted.push(new File([blob], f.name.replace(/\.(heic|heif)$/i, ".jpg"), { type: "image/jpeg" }));
+        } catch {
+          window.alert(`「${f.name}」HEIC 转换失败，已跳过。可先导出为 JPG 再导入。`);
+        }
+      }
+      files = converted;
+    }
+    if (!files.length) return;
+    const added: ImgItem[] = files.map((f) => {
       const key = uid();
       saveFile(key, f).catch(() => {});
       return { key, file: f, url: URL.createObjectURL(f), name: f.name };
@@ -536,7 +578,7 @@ export default function App() {
                   ①
                 </span>
                 <span className="text-lg font-semibold text-zinc-800">
-                  点击选择图片文件夹，或直接把图片拖到这里
+                  点击选择图片文件夹，或直接把图片 / 视频拖到这里
                 </span>
                 <span className="max-w-md text-center text-sm leading-6 text-zinc-500">
                   导入后，把属于同一个商品的几张图拖成一组，填品名、介绍，
@@ -583,7 +625,7 @@ export default function App() {
                   )}
                 </DropZone>
                 <p className="mt-2 text-xs leading-5 text-zinc-400">
-                  一组 = 一个商品。组里第一张图是封面，可拖动排序；也可以把电脑里的图直接拖进任意分组。
+                  一组 = 一个商品，图片和视频都能放。首张图片是封面，可拖动排序；也可以把电脑里的图直接拖进任意分组。iPhone 的 HEIC 照片会自动转成 JPG。
                 </p>
               </section>
 
@@ -621,14 +663,14 @@ export default function App() {
                     >
                       {g.imageKeys.length === 0 && (
                         <div className="flex w-full items-center justify-center text-sm text-zinc-400">
-                          把这个商品的图片拖到这里（也可以直接从电脑里拖新图进来）
+                          把这个商品的图片 / 视频拖到这里（也可以直接从电脑里拖进来）
                         </div>
                       )}
-                      {g.imageKeys.map((k, i) => (
+                      {g.imageKeys.map((k) => (
                         <Thumb
                           key={k}
                           img={images[k]}
-                          cover={i === 0}
+                          cover={k === g.imageKeys.find((x) => !isVideoName(images[x]?.name ?? ""))}
                           onRemove={() => insertInto(POOL, k)}
                           onMove={(dir) => moveInGroup(g, k, dir)}
                         />
@@ -740,7 +782,7 @@ export default function App() {
                 </div>
                 <p className="text-xs leading-5 text-zinc-500">
                   通用格式，不绑定任何商城：每个型号一条商品，含 id(型号)、品名、品类、价格、介绍、封面与图片路径；
-                  同系列各型号共享整组图片。products.js / products.json 任选其一接入你的商城即可。
+                  同系列各型号共享整组图片与视频（videos 字段）。products.js / products.json 任选其一接入你的商城即可。
                 </p>
                 {Object.values(images).some((img) => img.missing) && (
                   <p className="rounded-md bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-700">

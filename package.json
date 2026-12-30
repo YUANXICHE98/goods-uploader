@@ -1,7 +1,7 @@
 {
   "name": "goods-uploader",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -47,6 +47,7 @@
     "cmdk": "^1.1.1",
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
+    "heic2any": "^0.0.4",
     "idb": "^8.0.4",
     "input-otp": "^1.4.2",
     "jszip": "^3.10.2",

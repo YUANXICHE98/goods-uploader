@@ -27,6 +27,7 @@ export function parseProducts(text: string, filename: string): ProductOut[] {
       description: String(p.description ?? ""),
       cover: String(p.cover ?? ""),
       images: Array.isArray(p.images) ? p.images.map(String) : [],
+      videos: Array.isArray(p.videos) ? p.videos.map(String) : [],
     };
   });
 }
@@ -40,13 +41,15 @@ export async function readUploadZip(file: File): Promise<{ list: ProductOut[]; f
   const list = parseProducts(await entry.async("string"), jsonEntry ? "products.json" : "products.js");
   const filesByPath: Record<string, Blob> = {};
   const jobs: Promise<void>[] = [];
-  zip.folder("images")?.forEach((path, entry) => {
-    if (entry.dir) return;
-    jobs.push(
-      entry.async("blob").then((blob) => {
-        filesByPath[`images/${path}`] = blob;
-      })
-    );
+  (["images", "videos"] as const).forEach((dir) => {
+    zip.folder(dir)?.forEach((path, entry) => {
+      if (entry.dir) return;
+      jobs.push(
+        entry.async("blob").then((blob) => {
+          filesByPath[`${dir}/${path}`] = blob;
+        })
+      );
+    });
   });
   await Promise.all(jobs);
   return { list, filesByPath };
@@ -54,7 +57,7 @@ export async function readUploadZip(file: File): Promise<{ list: ProductOut[]; f
 
 const basename = (p: string) => p.split("/").pop() || p;
 
-/** 按「品名 + 图片组合」把平铺的商品还原成分组；同组各条 = 各型号 */
+/** 按「品名 + 媒体组合」把平铺的商品还原成分组；同组各条 = 各型号。媒体顺序 = 图片在前、视频在后 */
 export function restoreFromProducts(
   list: ProductOut[],
   filesByPath: Record<string, Blob>,
@@ -65,14 +68,15 @@ export function restoreFromProducts(
   const byPath: Record<string, string> = {}; // 路径 → imageKey（共享去重）
   const buckets = new Map<string, ProductOut[]>();
   list.forEach((p) => {
-    const sig = `${p.name}@@${p.images.join("|")}`;
+    const sig = `${p.name}@@${p.images.join("|")}@@${p.videos.join("|")}`;
     const arr = buckets.get(sig) ?? [];
     arr.push(p);
     buckets.set(sig, arr);
   });
   const groups: Group[] = [];
   buckets.forEach((items) => {
-    const imageKeys = items[0].images.map((path) => {
+    const paths = [...items[0].images, ...items[0].videos];
+    const imageKeys = paths.map((path) => {
       if (byPath[path]) return byPath[path];
       const key = uid();
       byPath[path] = key;
