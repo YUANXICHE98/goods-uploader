@@ -1,34 +1,51 @@
-# 商品上架助手（goods-uploader）
+# Goods Uploader — Product Listing Assistant
 
-给它一文件夹图片，拖一拖、填一填，就变成能接入任何商城的商品列表代码。
+**Got a folder full of product photos? Drag, drop, fill in a few fields — and get clean product-list code plus neatly renamed images, ready to drop into your shop.**
 
-## 功能
+No backend, no account, no coding. Everything runs on your own machine.
 
-- 选图片文件夹，或直接把电脑里的图拖进页面
-- 拖拽分组：哪几张图是一个商品；首图 = 封面，可排序
-- 每个商品：品名、介绍 + 多个型号（尺寸 / 颜色 / 款式，各带价格）
-- 自动缓存：图片与填写内容存本机 IndexedDB，刷新不丢；「清空重来」开新一批
-- 导出：通用 `products.js` / `products.json`（每个型号一条商品）+ 按型号重命名的图片包
-- 导入：`products.js` / `products.json` / 上架包 zip 可再导入，编辑后重新导出
+Built for **personal shops, promo / ad landing pages, and independent online stores** — anyone who wants to design and arrange their product pages without hand-writing data files or renaming hundreds of photos one by one.
 
-## 网页版
+![Home screen: pick a folder of images to start](docs/screenshot-home.png)
+
+## How it works
+
+**1. Feed it your photos (and videos).**
+Pick a whole folder, or just drag files straight out of Finder / your desktop. JPG, PNG, WebP, GIF, AVIF — and yes, **HEIC photos from your iPhone are converted to JPG automatically**. Videos (MP4, MOV, WebM…) are welcome too.
+
+**2. Group images into products, then fill in the details.**
+Drag a few images together and that's one product. First image becomes the cover; drag to reorder. Give the product a name and description, then hit **“+ Add variant”** for every size, color or style — each variant gets its own SKU and price.
+
+![Group images into products and add variants](docs/screenshot-editor.png)
+
+**3. Save and export.**
+One click gives you a universal product list plus all your media files, renamed and organized. Done.
+
+## What you get
+
+A zip package containing:
+
+- `products.js` / `products.json` — one entry per variant, with `id` (SKU), `name`, `category`, `price`, `description`, `cover`, `images` and `videos`. Variants of the same product share the same media.
+- `images/` and `videos/` — every file renamed after your SKU and numbered, so the paths in the code just work.
+
+It's a plain, generic format on purpose: merge it into whatever your store, landing page or indie project already uses. Nothing here is tied to a specific platform.
+
+## The little things that save your day
+
+- **Nothing is ever lost.** Your images and half-typed forms are auto-saved locally (IndexedDB). Refresh, quit, come back tomorrow — it's all still there.
+- **Round-trip editing.** Already exported before? Import your `products.js`, `products.json` or a previous zip package, tweak things, export again.
+- **Works as a Mac app.** A standalone desktop window with a proper save dialog — no browser needed.
+- **Selling on WeChat Mini Programs?** Product pages support intro videos via the native `<video>` component; stick to MP4 and you're covered on both iOS and Android.
+
+## Run it yourself
 
 ```bash
 npm install
-npm run dev        # 开发预览
-npm run build      # 构建到 dist/
+npm run dev        # web app, local preview
+npm run build      # production build → dist/
+
+npm run desktop    # Mac desktop app (dev mode)
+npm run pack:mac   # package a real .app + .dmg into release/
 ```
 
-## 桌面软件（Mac）
-
-```bash
-npm run desktop    # 开发模式启动桌面窗口
-npm run pack:mac   # 打包：release/ 下生成 .app 与 .dmg
-```
-
-- 桌面壳：`electron/main.cjs`，内嵌静态服务器加载 `dist/`，下载弹系统保存框（默认「下载」目录）
-- 自动化验证可设环境变量 `GOODS_UPLOADER_AUTO_DOWNLOAD=1`，下载不弹框直接存「下载」
-
-## 技术
-
-React + TypeScript + Vite + Tailwind + shadcn/ui · @dnd-kit（拖拽）· JSZip（打包）· idb（缓存）· Electron（桌面壳）
+Built with React, TypeScript, Vite, Tailwind, shadcn/ui, dnd-kit, JSZip, idb, heic2any and Electron. Your files never leave your machine.
